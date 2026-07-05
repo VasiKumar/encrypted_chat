@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}CipherLink | Encrypted Chat{% endblock %}</title>
+
+<!-- Bootstrap 5 -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<!-- Google Fonts: Space Grotesk (display) + Inter (body) + JetBrains Mono (data/timestamps) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<canvas id="cipher-canvas"></canvas>
+<div class="bg-gradient-overlay"></div>
+
+<div class="app-shell">
+
+  {% if current_user.is_authenticated %}
+  <nav class="navbar navbar-cyber navbar-expand-lg">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand brand-mark" href="{{ url_for('main.dashboard') }}">
+        <i class="bi bi-shield-lock-fill accent" style="color:var(--cyan);"></i>
+        Cipher<span class="accent">Link</span>
+      </a>
+      <div class="d-flex align-items-center gap-3 ms-auto">
+        <span class="d-none d-sm-inline text-muted-cyan small">
+          <span class="status-dot"></span>{{ current_user.username }}
+        </span>
+        <a href="{{ url_for('main.logout') }}" class="btn btn-outline-cyan btn-sm">
+          <i class="bi bi-box-arrow-right me-1"></i>Logout
+        </a>
+      </div>
+    </div>
+  </nav>
+  {% endif %}
+
+  <!-- Flash messages -->
+  <div class="flash-stack">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="glass-panel flash-alert alert-{{ category }} rounded" role="alert">
+            {% if category == 'success' %}<i class="bi bi-check-circle-fill me-1" style="color:var(--success);"></i>{% endif %}
+            {% if category == 'danger' %}<i class="bi bi-exclamation-triangle-fill me-1" style="color:var(--danger);"></i>{% endif %}
+            {% if category == 'warning' %}<i class="bi bi-info-circle-fill me-1" style="color:var(--cyan);"></i>{% endif %}
+            {% if category == 'info' %}<i class="bi bi-info-circle me-1" style="color:var(--cyan);"></i>{% endif %}
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  {% block content %}{% endblock %}
+
+</div>
+
+<!-- Bootstrap JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/cipher-bg.js') }}"></script>
+<script>
+  // Auto-dismiss flash messages after 5 seconds
+  setTimeout(() => {
+    document.querySelectorAll('.flash-alert').forEach(el => {
+      el.style.transition = 'opacity 0.4s ease';
+      el.style.opacity = '0';
+      setTimeout(() => el.remove(), 400);
+    });
+  }, 5000);
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

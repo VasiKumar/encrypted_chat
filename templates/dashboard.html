@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | CipherLink{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+  <div class="row g-4">
+
+    <!-- Left column: Profile + Online users -->
+    <div class="col-lg-3">
+      <div class="glass-card profile-card mb-4">
+        <div class="avatar-ring">{{ current_user.username[0]|upper }}</div>
+        <h5 class="mb-0">{{ current_user.username }}</h5>
+        <p class="text-muted-cyan mb-2" style="font-size:0.82rem;">{{ current_user.email }}</p>
+        <span class="badge rounded-pill" style="background: rgba(53,224,161,0.15); color: var(--success); border:1px solid rgba(53,224,161,0.3);">
+          <span class="status-dot"></span>Online
+        </span>
+      </div>
+
+      <div class="glass-card p-3">
+        <div class="section-title"><i class="bi bi-broadcast"></i>Online Now</div>
+        <div id="online-users-list">
+          {% if online_users %}
+            {% for user in online_users %}
+            <a href="{{ url_for('main.chat', user_id=user.id) }}" class="user-list-item">
+              <div class="avatar-sm">{{ user.username[0]|upper }}
+                <span class="presence-dot online"></span>
+              </div>
+              <div>
+                <div class="uname">{{ user.username }}</div>
+                <div class="usub">Active now</div>
+              </div>
+            </a>
+            {% endfor %}
+          {% else %}
+            <div class="empty-state"><i class="bi bi-moon-stars d-block mb-1" style="font-size:1.3rem;"></i>No one else is online right now.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Middle column: All users / search -->
+    <div class="col-lg-5">
+      <div class="glass-card p-3 mb-4">
+        <div class="section-title"><i class="bi bi-people-fill"></i>All Users</div>
+        <div class="search-box-wrapper">
+          <i class="bi bi-search"></i>
+          <input type="text" id="user-search-input" class="form-control form-control-dark" placeholder="Search users by username...">
+        </div>
+        <div id="all-users-list" style="max-height: 420px; overflow-y:auto;">
+          {% for user in all_users %}
+          <a href="{{ url_for('main.chat', user_id=user.id) }}" class="user-list-item user-entry" data-username="{{ user.username|lower }}">
+            <div class="avatar-sm">{{ user.username[0]|upper }}
+              <span class="presence-dot {{ 'online' if user.is_online else '' }}"></span>
+            </div>
+            <div>
+              <div class="uname">{{ user.username }}</div>
+              <div class="usub">{{ 'Online' if user.is_online else 'Offline' }}</div>
+            </div>
+          </a>
+          {% else %}
+          <div class="empty-state">
+            <i class="bi bi-person-x d-block mb-1" style="font-size:1.3rem;"></i>
+            No other users have registered yet. Invite someone!
+          </div>
+          {% endfor %}
+        </div>
+        <div id="no-search-results" class="empty-state" style="display:none;">
+          <i class="bi bi-search d-block mb-1" style="font-size:1.3rem;"></i>No users match your search.
+        </div>
+      </div>
+    </div>
+
+    <!-- Right column: Recent chats -->
+    <div class="col-lg-4">
+      <div class="glass-card p-3">
+        <div class="section-title"><i class="bi bi-chat-dots-fill"></i>Recent Chats</div>
+        {% if recent_chats %}
+          {% for chat in recent_chats %}
+          <a href="{{ url_for('main.chat', user_id=chat.user.id) }}" class="chat-list-item">
+            <div class="avatar-sm">{{ chat.user.username[0]|upper }}
+              <span class="presence-dot {{ 'online' if chat.user.is_online else '' }}"></span>
+            </div>
+            <div style="min-width:0; flex:1;">
+              <div class="uname">{{ chat.user.username }}</div>
+              <div class="last-msg">{{ chat.last_message }}</div>
+            </div>
+            <div class="usub mono">{{ chat.timestamp.strftime('%H:%M') }}</div>
+          </a>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state">
+            <i class="bi bi-chat-square-dots d-block mb-1" style="font-size:1.3rem;"></i>
+            No conversations yet. Start one from "All Users".
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Client-side live filter for the "All Users" list (no page reload needed)
+  const searchInput = document.getElementById('user-search-input');
+  const userEntries = document.querySelectorAll('.user-entry');
+  const noResults = document.getElementById('no-search-results');
+
+  searchInput.addEventListener('input', () => {
+    const term = searchInput.value.trim().toLowerCase();
+    let visibleCount = 0;
+
+    userEntries.forEach(entry => {
+      const matches = entry.dataset.username.includes(term);
+      entry.style.display = matches ? 'flex' : 'none';
+      if (matches) visibleCount++;
+    });
+
+    noResults.style.display = (visibleCount === 0 && term !== '') ? 'block' : 'none';
+  });
+
+  // Poll online users every 15s as a fallback in case socket presence events were missed
+  setInterval(() => {
+    fetch("{{ url_for('main.api_online_users') }}")
+      .then(res => res.json())
+      .then(data => {
+        if (!data.success) return;
+        document.querySelectorAll('.user-entry .presence-dot').forEach(dot => {
+          dot.classList.remove('online');
+        });
+        data.users.forEach(u => {
+          document.querySelectorAll(`.user-entry[data-username="${u.username.toLowerCase()}"] .presence-dot`)
+            .forEach(dot => dot.classList.add('online'));
+        });
+      })
+      .catch(() => {});
+  }, 15000);
+</script>
+{% endblock %}

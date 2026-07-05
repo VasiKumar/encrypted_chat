@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Chat with {{ other_user.username }} | CipherLink{% endblock %}
+
+{% block content %}
+<div class="chat-page" id="chat-page-container"
+     data-current-user-id="{{ current_user.id }}"
+     data-current-username="{{ current_user.username }}"
+     data-other-user-id="{{ other_user.id }}"
+     data-other-username="{{ other_user.username }}"
+     data-messages-api-url="{{ url_for('main.get_messages', user_id=other_user.id) }}">
+
+  <a href="{{ url_for('main.dashboard') }}" class="text-muted-cyan mb-2 d-inline-flex align-items-center gap-1" style="text-decoration:none; font-size:0.85rem;">
+    <i class="bi bi-arrow-left"></i> Back to Dashboard
+  </a>
+
+  <div class="glass-card chat-header">
+    <div class="avatar-sm">{{ other_user.username[0]|upper }}
+      <span class="presence-dot {{ 'online' if other_user.is_online else '' }}" id="peer-presence-dot"></span>
+    </div>
+    <div>
+      <div class="peer-name">{{ other_user.username }}</div>
+      <div class="peer-status" id="peer-status-text">{{ 'Online' if other_user.is_online else 'Offline' }}</div>
+    </div>
+    <div class="encryption-badge">
+      <i class="bi bi-shield-lock-fill"></i> AES-256 Encrypted
+    </div>
+  </div>
+
+  <div class="glass-card chat-window" id="chat-window">
+    <div class="empty-state" id="loading-state">
+      <i class="bi bi-hourglass-split d-block mb-1" style="font-size:1.3rem;"></i>
+      Decrypting conversation...
+    </div>
+  </div>
+
+  <div class="typing-indicator" id="typing-indicator">
+    <span class="typing-dots"><span></span><span></span><span></span></span>
+    <span id="typing-text">{{ other_user.username }} is typing</span>
+  </div>
+
+  <div class="glass-card chat-input-bar">
+    {{ form.hidden_tag() }} <!-- provides CSRF token for the page -->
+    <textarea id="message-input" rows="1" placeholder="Type an encrypted message..." maxlength="5000"></textarea>
+    <button id="send-btn" class="send-btn" type="button" title="Send message">
+      <i class="bi bi-send-fill"></i>
+    </button>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Socket.IO client -->
+<script src="{{ url_for('static', filename='js/socket.io.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}
